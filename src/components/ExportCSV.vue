@@ -26,6 +26,17 @@ const exportCSV = () => {
     const rows = props.data.map((item) => {
       return Object.values(CSV_HEADER)
         .map((value) => {
+          if (value === "bundleItems") {
+            // セット構成はJSON文字列で書き出す
+            return escapeCSV(
+              item.bundleItems?.length
+                ? JSON.stringify(item.bundleItems)
+                : "",
+            );
+          }
+          if (value === "stockMode") {
+            return item.bundleItems?.length ? (item.stockMode ?? "") : "";
+          }
           if (value === "category") {
             return escapeCSV(
               (item.terms as { category?: string[] })?.category?.join(",") ??

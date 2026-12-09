@@ -1,3 +1,9 @@
+export interface BundleItem {
+  productId: number;
+  quantity: number;
+  setPrice: number;
+}
+
 export const DEFAULT_ROW = {
   key: null as number | null,
   id: null as number | null,
@@ -13,6 +19,9 @@ export const DEFAULT_ROW = {
   hidden: false,
   r18: false,
   terms: {} as { category?: string[]; genre?: string[] },
+  bundleItems: [] as BundleItem[],
+  stockMode: null as "self" | "components" | null,
+  imageManual: false,
 };
 
 export const DEFAULT_ROW_KEYS = Object.keys(DEFAULT_ROW)

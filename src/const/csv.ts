@@ -12,4 +12,7 @@ export const CSV_HEADER = {
   カテゴリー: "category",
   ジャンル: "genre",
   画像: "image",
+  セット構成: "bundleItems",
+  セット在庫モード: "stockMode",
+  画像手動設定: "imageManual",
 } as const;

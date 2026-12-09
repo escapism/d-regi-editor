@@ -13,6 +13,7 @@ import Papa from "papaparse";
 import type { ParseResult } from "papaparse";
 import { DEFAULT_ROW } from "@/const/default";
 import { CSV_HEADER } from "@/const/csv";
+import { normalizeBundleItems } from "@/utils/productHelper";
 import { sanitizeDate } from "@/utils/dateHelper";
 import { gtmTrackEvent, gtmTrackError } from "@/utils/gtm.ts";
 
@@ -44,9 +45,26 @@ const importCSV = (event: Event) => {
               } else if (
                 newKey === "infiniteStock" ||
                 newKey === "hidden" ||
-                newKey === "r18"
+                newKey === "r18" ||
+                newKey === "imageManual"
               ) {
                 convertedRow[newKey] = value == 0 ? false : true;
+              } else if (newKey === "bundleItems") {
+                // セット構成はJSON文字列で読み込む
+                try {
+                  convertedRow.bundleItems = normalizeBundleItems(
+                    JSON.parse(String(value || "")),
+                  );
+                } catch {
+                  convertedRow.bundleItems = [];
+                }
+              } else if (newKey === "stockMode") {
+                convertedRow.stockMode =
+                  value === "components"
+                    ? "components"
+                    : value === "self"
+                      ? "self"
+                      : null;
               } else if (newKey === "pubdate") {
                 convertedRow[newKey] = sanitizeDate(value as string);
               } else {
@@ -59,7 +77,13 @@ const importCSV = (event: Event) => {
               }
             }
 
-            return { ...DEFAULT_ROW, ...convertedRow, key: index, sortOrder: index };
+            return {
+              ...DEFAULT_ROW,
+              ...convertedRow,
+              key: index,
+              sortOrder: index,
+              bundleItems: normalizeBundleItems(convertedRow.bundleItems),
+            };
           });
           emit("import", importData);
           gtmTrackEvent("import_csv");

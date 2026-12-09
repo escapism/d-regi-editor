@@ -13,6 +13,7 @@ import ContextMenu from "@/components/ContextMenu.vue";
 import LightBox from "@/components/LightBox.vue";
 import SortableCol from "@/components/SortableCol.vue";
 import CustomDialog from "@/components/CustomDialog.vue";
+import BundleEditDialog from "@/components/BundleEditDialog.vue";
 import Manual from "@/components/Manual.vue";
 import draggable from "vuedraggable";
 import { DEFAULT_ROW } from "@/const/default";
@@ -53,6 +54,7 @@ const addRow = (track: boolean | Event) => {
   const length: number = dataRows.value.push({
     ...DEFAULT_ROW,
     terms: { ...DEFAULT_ROW.terms },
+    bundleItems: [],
     sortOrder: dataRows.value.length,
     key: keyCount++,
   });
@@ -72,6 +74,7 @@ const addRowAbove = (index: number) => {
   dataRows.value.splice(index, 0, {
     ...DEFAULT_ROW,
     terms: { ...DEFAULT_ROW.terms },
+    bundleItems: [],
     sortOrder: index,
     key: keyCount++,
   });
@@ -89,6 +92,7 @@ const addRowBelow = (index: number) => {
   dataRows.value.splice(index + 1, 0, {
     ...DEFAULT_ROW,
     terms: { ...DEFAULT_ROW.terms },
+    bundleItems: [],
     sortOrder: index + 1,
     key: keyCount++,
   });
@@ -106,6 +110,9 @@ const copyRow = (index: number) => {
   const copy = {
     ...dataRows.value[index],
     terms: { ...dataRows.value[index]?.terms },
+    bundleItems: (dataRows.value[index]?.bundleItems ?? []).map((b) => ({
+      ...b,
+    })),
     id: null,
     key: keyCount++,
   };
@@ -133,7 +140,23 @@ const clearRows = async () => {
   }
 };
 
-const handleRemove = (index: number) => {
+const handleRemove = async (index: number) => {
+  // セットの構成品になっている頒布物は削除できない
+  const row = dataRows.value[index];
+  if (row?.id != null) {
+    const usedIn = dataRows.value.filter(
+      (r) =>
+        r !== row && r.bundleItems?.some((b) => b.productId === row.id),
+    );
+    if (usedIn.length) {
+      await openDialog(
+        `「${row.title || "名称未設定"}」は「${usedIn
+          .map((r) => r.title || "名称未設定")
+          .join("、")}」の構成品のため削除できません。先にセットから構成品を外してください。`,
+      );
+      return;
+    }
+  }
   dataRows.value.splice(index, 1);
   nextTick(() => {
     const inputs = document.querySelectorAll(".input-title");
@@ -205,6 +228,14 @@ onUnmounted(() => {
 
 const previewImage = ref<string>("");
 const lightBox = useTemplateRef<HTMLDivElement>("lightBox");
+const bundleDialog = useTemplateRef<typeof BundleEditDialog>("bundleDialog");
+
+const openBundleDialog = (index: number) => {
+  const row = dataRows.value[index];
+  if (row) {
+    (bundleDialog.value as any)?.open(row);
+  }
+};
 const dialog = useTemplateRef<typeof CustomDialog>("dialog");
 const manual = useTemplateRef<typeof Manual>("manual");
 
@@ -329,6 +360,7 @@ const handleSort = (payload: SortPayload) => {
               >
                 タイトル
               </SortableCol>
+              <th>セット</th>
               <SortableCol property="price" type="number" @sort="handleSort">価格</SortableCol>
               <SortableCol property="stock" type="number" @sort="handleSort">在庫</SortableCol>
               <th>在庫無制限</th>
@@ -341,6 +373,7 @@ const handleSort = (payload: SortPayload) => {
                 発行日
               </SortableCol>
               <SortableCol property="cost" type="number" @sort="handleSort">印刷費</SortableCol>
+              <SortableCol property="totalSalesAmount" type="number" @sort="handleSort">売上合計</SortableCol>
               <SortableCol property="r18" type="boolean" @sort="handleSort">R18</SortableCol>
               <th>カテゴリー</th>
               <th>ジャンル</th>
@@ -362,6 +395,7 @@ const handleSort = (payload: SortPayload) => {
                 :remove-mode="removeMode"
                 @preview="handlePreview"
                 @remove="handleRemove"
+                @edit-bundle="openBundleDialog"
                 @contextmenu="(e) => showContextMenu(e, index)"
                 @focusin="onFocusIn"
                 @focusout="onFocusOut"
@@ -401,5 +435,6 @@ const handleSort = (payload: SortPayload) => {
     @close="closeContextMenu"
   />
   <LightBox ref="lightBox" />
+  <BundleEditDialog ref="bundleDialog" :all-rows="dataRows" />
   <CustomDialog ref="dialog" />
 </template>

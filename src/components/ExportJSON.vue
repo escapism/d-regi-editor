@@ -28,6 +28,23 @@ const exportJSON = () => {
           convertedItem[key] = convertedItem[key] ? 1 : 0;
         }
       }
+      // セットでない行にはセット用フィールドを出さない
+      if (
+        !Array.isArray(convertedItem.bundleItems) ||
+        convertedItem.bundleItems.length === 0
+      ) {
+        delete convertedItem.bundleItems;
+        delete convertedItem.stockMode;
+      }
+      if (
+        convertedItem.stockMode !== "self" &&
+        convertedItem.stockMode !== "components"
+      ) {
+        delete convertedItem.stockMode;
+      }
+      if (!convertedItem.imageManual) {
+        delete convertedItem.imageManual;
+      }
       // idが空ならプロパティごと削除
       const { key, id, ...rest } = convertedItem;
       if (!id) {

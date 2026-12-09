@@ -104,7 +104,7 @@ svg {
 
 table {
   display: grid;
-  grid-template-columns: min-content 1fr repeat(9, auto) min-content;
+  grid-template-columns: min-content 1fr repeat(11, auto) min-content;
   gap: 1px;
   min-width: 100%;
   padding: 1px;
@@ -860,4 +860,10 @@ input[type="file"] {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+td:has(.button-bundle) {
+  display: flex;
+  align-items: center;
+  padding: 0 .125rem;
 }

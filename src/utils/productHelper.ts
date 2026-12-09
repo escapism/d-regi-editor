@@ -1,5 +1,21 @@
-import { DEFAULT_ROW, DEFAULT_ROW_KEYS } from "@/const/default";
+import {
+  DEFAULT_ROW,
+  DEFAULT_ROW_KEYS,
+  type BundleItem,
+} from "@/const/default";
 import { sanitizeDate } from "@/utils/dateHelper";
+
+// セット構成品の正規化（不正な要素は除去し、数値は数値化する）
+export function normalizeBundleItems(value: any): BundleItem[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((b: any) => b && Number.isFinite(Number(b.productId)))
+    .map((b: any) => ({
+      productId: Number(b.productId),
+      quantity: Math.max(1, Number(b.quantity) || 1),
+      setPrice: Number(b.setPrice) || 0,
+    }));
+}
 
 export function sanitizeImportedProducts(
   products: any[],
@@ -45,8 +61,22 @@ export function sanitizeImportedProducts(
   for (const [index, product] of products.entries()) {
     const sanitizedRow: typeof DEFAULT_ROW = { ...DEFAULT_ROW };
     for (const key of DEFAULT_ROW_KEYS) {
-      if (key === "infiniteStock" || key === "hidden" || key === "r18") {
+      if (
+        key === "infiniteStock" ||
+        key === "hidden" ||
+        key === "r18" ||
+        key === "imageManual"
+      ) {
         (sanitizedRow as any)[key] = product[key] == 1 ? true : false;
+      } else if (key === "bundleItems") {
+        (sanitizedRow as any)[key] = normalizeBundleItems(product[key]);
+      } else if (key === "stockMode") {
+        (sanitizedRow as any)[key] =
+          product[key] === "components"
+            ? "components"
+            : product[key] === "self"
+              ? "self"
+              : null;
       } else if (key === "pubdate") {
         (sanitizedRow as any)[key] = sanitizeDate(product[key] as string);
       } else if (key === "key") {

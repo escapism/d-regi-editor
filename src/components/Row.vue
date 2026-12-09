@@ -28,11 +28,22 @@
       <input type="text" v-model="row.title" class="input-title" />
     </td>
     <td>
+      <button
+        type="button"
+        class="button-bundle"
+        :class="{ 'is-not-bundle': !row.bundleItems?.length }"
+        @click="handleEditBundle"
+      >
+        {{ row.bundleItems?.length ? "セット設定" : "セット化" }}
+      </button>
+    </td>
+    <td>
       <div class="with-unit">
         <input
           type="number"
           inputmode="numeric"
           v-model="row.price"
+          :disabled="!!row.bundleItems?.length"
           @focus="selectAllText"
         />
         <span>円</span>
@@ -70,6 +81,17 @@
           type="number"
           inputmode="numeric"
           v-model="row.cost"
+          @focus="selectAllText"
+        />
+        <span>円</span>
+      </div>
+    </td>
+    <td>
+      <div class="with-unit">
+        <input
+          type="number"
+          inputmode="numeric"
+          v-model="row.totalSalesAmount"
           @focus="selectAllText"
         />
         <span>円</span>
@@ -137,6 +159,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "remove", index: number): void;
+  (e: "edit-bundle", index: number): void;
   (e: "contextmenu", event: MouseEvent): void;
   (e: "focusin", index: number): void;
   (e: "focusout"): void;
@@ -201,6 +224,7 @@ const handleImageChange = async () => {
     converting.value = true;
     const base64 = await convertToBase64(file);
     props.row.image = base64;
+    props.row.imageManual = true;
     converting.value = false;
   }
 };
@@ -215,7 +239,12 @@ const handleRemoveImage = async () => {
     imageInput.value.value = "";
   }
   props.row.image = "";
+  props.row.imageManual = false;
   gtmTrackEvent("image_removed");
+};
+
+const handleEditBundle = () => {
+  emit("edit-bundle", props.index);
 };
 
 const handleRemoveRow = () => {
@@ -303,3 +332,11 @@ const onFocusOut = () => {
   emit("focusout");
 };
 </script>
+
+<style scoped>
+/* セットでない行は青みがかったグレーにして、セットかどうかを一目で分かるようにする */
+.button-bundle.is-not-bundle {
+  width: 6em;
+  background-color: #6a7a90;
+}
+</style>
